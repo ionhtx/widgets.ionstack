@@ -9,7 +9,7 @@ IonWidgets.define("reviews", {
   schema: [
     { key: "heading", label: "Heading (optional)", type: "text", group: "Content", "default": "What clients say" },
     { key: "businessName", label: "Business name", type: "text", group: "Content", "default": "Demo Business" },
-    { key: "average", label: "Average rating (0–5)", type: "number", group: "Content", min: 0, max: 5, step: 0.1, "default": 5 },
+    { key: "average", label: "Average rating (0–5)", type: "number", group: "Content", min: 0, max: 5, step: 0.1, "default": 4.7 },
     { key: "totalCount", label: "Total review count", type: "number", group: "Content", min: 0, max: 100000, "default": 3 },
     { key: "writeReviewUrl", label: "“Write a review” link (optional)", type: "url", group: "Content", "default": "" },
     { key: "sourceLabel", label: "Source label", type: "text", group: "Content", "default": "Google" },

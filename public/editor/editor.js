@@ -4,10 +4,10 @@
 
   // Widget types offered in "New widget". Add a type here after adding public/types/<id>.js.
   var TYPES = [
-    { id: "coming-soon", name: "Coming Soon" },
     { id: "logo-ticker", name: "Logo Ticker" },
     { id: "slider", name: "Slider" },
-    { id: "reviews", name: "Reviews" }
+    { id: "reviews", name: "Reviews" },
+    { id: "coming-soon", name: "Coming Soon" }
   ];
 
   var API = location.origin + "/api/";
@@ -116,6 +116,7 @@
       $("#panel").hidden = false;
       $("#w-name").value = w.name || "";
       $("#w-meta").textContent = w.slug + " · " + (def.name || w.type);
+      $("#preview-title").textContent = "Preview — " + (def.name || w.type);
       $("#embed").value = embedCode(w.slug);
       buildForm(def, state.settings);
       renderList();
@@ -378,6 +379,7 @@
       $("#status").textContent = "";
       $("#panel").hidden = true;
       $("#empty").hidden = false;
+      $("#preview-title").textContent = "Preview";
       $("#preview").innerHTML = "";
       if ($("#preview").shadowRoot) $("#preview").shadowRoot.innerHTML = "";
       renderList();

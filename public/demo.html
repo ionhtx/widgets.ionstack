@@ -3,47 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Widgets Demo</title>
-<!-- Deliberately hostile "theme" CSS, to check widgets are isolated from the host site. -->
+<meta name="robots" content="noindex">
+<title>Widgets Demo — ionstack</title>
+<!--
+  Elfsight-style app shell: widget types in the left navigation, only the
+  selected widget in the preview pane on the right. Deep-link with a hash,
+  e.g. demo.html#reviews. Every preview is a real embed (platform.js +
+  .ion-widget placeholder) of a demo record with placeholder content only —
+  no client branding. Edit the demos in /editor/.
+-->
 <style>
-body{margin:0;background:#f3f2f2;font-family:Arial,sans-serif;color:red;text-transform:uppercase;letter-spacing:3px;text-align:left}
-h2{font-size:12px;color:blue;margin:80px;border-bottom:4px solid lime}
-p,div{margin:20px;line-height:3}
-button,input{background:purple;color:#fff;height:80px;width:100%;border-radius:40px}
-svg{transform:rotate(20deg);max-width:50px}
-.col{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:2fr 1fr;gap:24px}
+  :root{
+    --bg:#f6f6f4;--panel:#fff;--line:#e3e2de;--text:#1f1f1d;--mute:#6b6a66;
+    --sel:#efeee9;--accent:#f97316;--focus:#3b6fd8;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#161615;--panel:#1f1f1e;--line:#33332f;--text:#ecebe7;--mute:#9a9893;--sel:#2a2a27;color-scheme:dark}
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+  [hidden]{display:none!important}
+  a{color:inherit}
+  button{font:inherit;color:inherit}
+  button:focus-visible,a:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+
+  .shell{height:100%;display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);
+    grid-template-areas:"top top" "nav preview"}
+  .top{grid-area:top;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+  .top .brand{font-weight:700}
+  .top .brand .dot{color:var(--accent)}
+  .top .crumb{color:var(--mute)}
+  .top .spacer{flex:1}
+  .top a.btn{border:1px solid var(--line);border-radius:6px;padding:6px 12px;text-decoration:none;font-weight:600;background:var(--panel)}
+  .top a.btn:hover{background:var(--sel)}
+
+  .nav{grid-area:nav;background:var(--panel);border-right:1px solid var(--line);padding:14px 10px;overflow:auto}
+  .nav h2{margin:2px 8px 10px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+  .nav ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+  .nav li button{all:unset;box-sizing:border-box;display:block;width:100%;padding:9px 10px;border-radius:8px;cursor:pointer}
+  .nav li button:hover{background:var(--sel)}
+  .nav li button[aria-current="true"]{background:var(--sel);font-weight:600;box-shadow:inset 3px 0 0 var(--accent)}
+  .nav li small{display:block;color:var(--mute);font-weight:400;font-size:12px;margin-top:1px}
+  .nav .note{margin:16px 8px 0;font-size:12px;color:var(--mute)}
+
+  .preview{grid-area:preview;display:flex;flex-direction:column;min-width:0;min-height:0}
+  .preview section{display:flex;flex-direction:column;min-height:0;flex:1}
+  .preview-head{padding:18px 24px 0}
+  .preview-head h1{margin:0;font-size:20px}
+  .preview-head p{margin:4px 0 0;color:var(--mute);max-width:640px}
+  .preview-head .slug{display:inline-block;margin-top:8px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+    font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--panel)}
+  .stage{flex:1;overflow:auto;padding:20px 24px 32px}
+  .frame{max-width:1080px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:28px 16px;overflow:hidden}
+
+  @media (max-width:820px){
+    .shell{height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:52px auto minmax(0,1fr);
+      grid-template-areas:"top" "nav" "preview"}
+    .nav{border-right:0;border-bottom:1px solid var(--line);padding:10px}
+    .nav h2,.nav .note{display:none}
+    .nav ul{flex-direction:row;overflow-x:auto;padding-bottom:2px}
+    .nav li{flex:none}
+    .nav li button{width:auto;white-space:nowrap}
+    .nav li button[aria-current="true"]{box-shadow:inset 0 -3px 0 var(--accent)}
+    .nav li small{display:none}
+    .preview-head{padding:16px 16px 0}
+    .stage{padding:16px 12px 24px}
+  }
 </style>
+<script src="platform.js" async></script>
 </head>
 <body>
-<div class="col">
-  <div>
-    <!-- Platform embed -->
-    <script src="platform.js" async></script>
-    <div class="ion-widget" data-id="zenotica-coming-soon"></div>
-  </div>
-  <div>
-    <!-- Same code, different settings file -->
-    <div class="ion-widget" data-id="demo-coming-soon"></div>
-    <!-- Legacy embed (existing Simvoly pages) -->
-    <script src="zenotica-coming-soon.js" async></script>
-    <div class="zenotica-coming-soon" id="legacy"></div>
-  </div>
+<div class="shell">
+  <header class="top">
+    <span class="brand">ionstack<span class="dot">.</span> widgets</span>
+    <span class="crumb">Demo</span>
+    <span class="spacer"></span>
+    <a class="btn" href="editor/">Open editor</a>
+  </header>
+
+  <nav class="nav" aria-label="Widget types">
+    <h2>Widgets</h2>
+    <ul id="nav-list">
+      <li><button type="button" data-target="logo-ticker">Logo Ticker<small>Infinite logo marquee</small></button></li>
+      <li><button type="button" data-target="slider">Slider<small>Hero slides with CTA</small></button></li>
+      <li><button type="button" data-target="reviews">Reviews<small>Rating header + review cards</small></button></li>
+      <li><button type="button" data-target="coming-soon">Coming Soon<small>Launch announcement</small></button></li>
+    </ul>
+    <p class="note">Placeholder content only. Pick a widget to preview it; edit the real thing in the editor.</p>
+  </nav>
+
+  <main class="preview">
+    <section data-pane="logo-ticker" hidden>
+      <div class="preview-head">
+        <h1>Logo Ticker</h1>
+        <p>Infinite logo marquee — pauses on hover, grayscale-to-colour toggle, reduced-motion safe.</p>
+        <span class="slug">demo-logo-ticker</span>
+      </div>
+      <div class="stage"><div class="frame"><div class="ion-widget" data-id="demo-logo-ticker"></div></div></div>
+    </section>
+
+    <section data-pane="slider" hidden>
+      <div class="preview-head">
+        <h1>Slider</h1>
+        <p>Hero slides with image, headline, text and CTA — arrows, dots, autoplay, swipe and keyboard.</p>
+        <span class="slug">demo-slider</span>
+      </div>
+      <div class="stage"><div class="frame"><div class="ion-widget" data-id="demo-slider"></div></div></div>
+    </section>
+
+    <section data-pane="reviews" hidden>
+      <div class="preview-head">
+        <h1>Reviews</h1>
+        <p>Rating header plus review cards. Curated reviews by default; live Google reviews via the server proxy when a Place ID and API key are set. Demo cards are placeholders, not real testimonials.</p>
+        <span class="slug">demo-reviews</span>
+      </div>
+      <div class="stage"><div class="frame"><div class="ion-widget" data-id="demo-reviews"></div></div></div>
+    </section>
+
+    <section data-pane="coming-soon" hidden>
+      <div class="preview-head">
+        <h1>Coming Soon</h1>
+        <p>Launch announcement with optional email signup, shown with generic demo settings.</p>
+        <span class="slug">demo-coming-soon</span>
+      </div>
+      <div class="stage"><div class="frame"><div class="ion-widget" data-id="demo-coming-soon"></div></div></div>
+    </section>
+  </main>
 </div>
-<div style="max-width:1100px;margin:0 auto;padding:0 16px">
-  <h2>Logo Ticker demo</h2>
-  <div class="ion-widget" data-id="demo-logo-ticker"></div>
-  <h2>Slider demo</h2>
-  <div class="ion-widget" data-id="demo-slider"></div>
-  <h2>Reviews demo (placeholder reviews)</h2>
-  <div class="ion-widget" data-id="demo-reviews"></div>
-</div>
+
 <script>
-  // Simulates a page builder inserting a widget after load.
-  setTimeout(function () {
-    var d = document.createElement("div");
-    d.className = "ion-widget"; d.setAttribute("data-id", "demo-coming-soon"); d.id = "late";
-    document.body.appendChild(d);
-  }, 300);
+  (function () {
+    "use strict";
+    var buttons = Array.prototype.slice.call(document.querySelectorAll("#nav-list button"));
+    var panes = Array.prototype.slice.call(document.querySelectorAll("[data-pane]"));
+    var ids = panes.map(function (p) { return p.getAttribute("data-pane"); });
+
+    function show(id) {
+      if (ids.indexOf(id) < 0) id = ids[0];
+      panes.forEach(function (p) { p.hidden = p.getAttribute("data-pane") !== id; });
+      buttons.forEach(function (b) {
+        b.setAttribute("aria-current", b.getAttribute("data-target") === id ? "true" : "false");
+      });
+      document.title = document.querySelector('[data-pane="' + id + '"] h1').textContent + " — Widgets Demo";
+    }
+    function fromHash() { show(location.hash.replace(/^#/, "")); }
+
+    buttons.forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-target");
+        if (location.hash === "#" + id) show(id);
+        else location.hash = id; // hashchange shows the pane; back/forward work too
+      });
+    });
+    window.addEventListener("hashchange", fromHash);
+    fromHash();
+  })();
 </script>
 </body>
 </html>

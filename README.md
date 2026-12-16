@@ -13,7 +13,7 @@ Several widgets on one page share one `platform.js`. Old Zenotica embeds (`zenot
 
 ## Editor
 
-`https://widgets.ionstack.dev/editor/`: log in, pick or create a widget, edit its settings with a live preview (desktop/mobile width, light/dark background), **Save** (or Ctrl/Cmd+S) and **Copy embed code**. Duplicate and Delete are there too. PocketBase's own admin is at `/_/`.
+`https://widgets.ionstack.dev/editor/`: Elfsight-style shell — widget navigation and settings in the left column, live preview filling the right (desktop/mobile width, light/dark background). Log in, pick or create a widget, **Save** (or Ctrl/Cmd+S) and **Copy embed code**. Duplicate and Delete are there too. PocketBase's own admin is at `/_/`.
 
 ## How it works
 
@@ -40,7 +40,7 @@ One container: [PocketBase](https://pocketbase.io) 0.39.10 (pinned in `Dockerfil
 - **Slider** — hero slides (image, headline, text, CTA label + link) with arrows, dots, autoplay toggle/interval, swipe and keyboard support. Autoplay is off for reduced-motion visitors.
 - **Reviews** — rating header (business, average, count, stars, “Write a review” link) + review cards from a curated list in settings. Optionally fetches live Google reviews: turn on “Fetch live Google reviews”, set the Google Place ID, and set `GOOGLE_PLACES_API_KEY` in the server environment (Dokploy). The key never reaches the browser; the proxy only serves Place IDs configured on a reviews widget and caches Google's response (max 5 reviews) for 6 hours in `reviews_cache`. With no key — or any Google error — the widget silently shows the curated reviews.
 
-Demo widgets (`demo-logo-ticker`, `demo-slider`, `demo-reviews`, placeholder content only) are seeded by migration and shown on `/demo.html` alongside Coming Soon.
+Demo widgets (`demo-logo-ticker`, `demo-slider`, `demo-reviews`, `demo-coming-soon`, placeholder content only, no client branding) are seeded by migration and shown on `/demo.html` in the same shell: types in the left navigation (Coming Soon last), only the selected widget in the preview pane; deep-link with a hash, e.g. `/demo.html#reviews`.
 
 ## Deploy on Dokploy
 Application → Provider: GitHub `ionhtx/widgets.ionstack`, branch `main`, Build type: **Dockerfile**.
@@ -54,7 +54,7 @@ Application → Provider: GitHub `ionhtx/widgets.ionstack`, branch `main`, Build
 mkdir -p bin && curl -sSL https://github.com/pocketbase/pocketbase/releases/download/v0.39.10/pocketbase_0.39.10_linux_amd64.zip -o /tmp/pb.zip && unzip -o /tmp/pb.zip pocketbase -d bin
 PB_ADMIN_EMAIL=you@example.com PB_ADMIN_PASSWORD=change-me-123 ./dev.sh   # http://127.0.0.1:8090/editor/
 ```
-`public/demo.html` is a test page with deliberately clashing theme CSS.
+`public/demo.html` is the demo shell described above.
 
 ## Roadmap (lean: each step ends in a working demo)
 1. **Loader + widget format.** Coming Soon is type #1. ✅
