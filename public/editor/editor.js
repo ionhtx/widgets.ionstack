@@ -3,7 +3,12 @@
   "use strict";
 
   // Widget types offered in "New widget". Add a type here after adding public/types/<id>.js.
-  var TYPES = [{ id: "coming-soon", name: "Coming Soon" }];
+  var TYPES = [
+    { id: "coming-soon", name: "Coming Soon" },
+    { id: "logo-ticker", name: "Logo Ticker" },
+    { id: "slider", name: "Slider" },
+    { id: "reviews", name: "Reviews" }
+  ];
 
   var API = location.origin + "/api/";
   var BASE = location.origin + "/";
@@ -136,15 +141,22 @@
     });
   }
 
-  // One form control per schema field type.
+  // One form control per schema field type. onChange(value) fires with valid values only.
   function field(f, value) {
-    var id = "f-" + f.key;
     var wrap = el("div", "field");
     var label = el("label", null, f.label);
-    label.htmlFor = id;
     wrap.appendChild(label);
-    var input;
+    if (f.type === "list") return listField(f, value, wrap);
+    if (f.type === "toggle") wrap.classList.add("inline");
+    var input = control(f, value, "f-" + f.key, function (v) { update(f.key, v); });
+    label.htmlFor = "f-" + f.key;
+    wrap.appendChild(input);
+    return wrap;
+  }
 
+  function control(f, value, id, onChange) {
+    if (f.type === "color") return colorControl(f, value, id, onChange);
+    var input;
     switch (f.type) {
       case "textarea":
         input = el("textarea");
@@ -152,7 +164,6 @@
         input.value = value;
         break;
       case "toggle":
-        wrap.classList.add("inline");
         input = el("input");
         input.type = "checkbox";
         input.checked = value;
@@ -169,6 +180,7 @@
         input.type = "number";
         if (f.min != null) input.min = f.min;
         if (f.max != null) input.max = f.max;
+        if (f.step != null) input.step = f.step;
         input.value = value;
         break;
       case "datetime":
@@ -176,26 +188,22 @@
         input.type = "datetime-local";
         input.value = toLocalInput(value);
         break;
-      case "color":
-        return colorField(f, value, wrap, label, id);
       default:
         input = el("input");
         input.type = f.type === "url" ? "url" : "text";
         if (f.type === "url") input.placeholder = "https://…";
         input.value = value;
     }
-
     input.id = id;
     input.addEventListener(f.type === "toggle" || f.type === "select" || f.type === "font" ? "change" : "input", function () {
       var v = read(f, input);
       input.classList.toggle("invalid", v === undefined);
-      if (v !== undefined) update(f.key, v);
+      if (v !== undefined) onChange(v);
     });
-    wrap.appendChild(input);
-    return wrap;
+    return input;
   }
 
-  function colorField(f, value, wrap, label, id) {
+  function colorControl(f, value, id, onChange) {
     var row = el("div", "color");
     var pick = el("input"), txt = el("input");
     pick.type = "color";
@@ -204,17 +212,71 @@
     txt.id = id;
     txt.value = value;
     if (/^#[0-9a-f]{6}$/i.test(value)) pick.value = value;
-    pick.addEventListener("input", function () { txt.value = pick.value; txt.classList.remove("invalid"); update(f.key, pick.value); });
+    pick.addEventListener("input", function () { txt.value = pick.value; txt.classList.remove("invalid"); onChange(pick.value); });
     txt.addEventListener("input", function () {
       var ok = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(txt.value);
       txt.classList.toggle("invalid", !ok);
       if (!ok) return;
       if (/^#[0-9a-f]{6}$/i.test(txt.value)) pick.value = txt.value;
-      update(f.key, txt.value);
+      onChange(txt.value);
     });
     row.appendChild(pick);
     row.appendChild(txt);
-    wrap.appendChild(row);
+    return row;
+  }
+
+  // Repeatable list: add / remove / reorder items, each with its own sub-fields.
+  // Typing updates settings in place (no re-render, focus is kept); add/remove/reorder rebuilds the list.
+  function listField(f, value, wrap) {
+    var items = Array.isArray(value) ? value : [];
+    var list = el("div", "list-items");
+    var add = el("button", "btn small", "+ Add " + (f.itemLabel || "item").toLowerCase());
+    add.type = "button";
+    wrap.appendChild(list);
+    wrap.appendChild(add);
+
+    function commit() { update(f.key, items.slice()); }
+    function blank() {
+      var o = {};
+      (f.fields || []).forEach(function (sf) { o[sf.key] = sf["default"]; });
+      return o;
+    }
+    function rebuild() {
+      list.innerHTML = "";
+      if (!items.length) list.appendChild(el("p", "hint", "No items yet."));
+      items.forEach(function (item, i) {
+        var card = el("div", "list-item");
+        var head = el("div", "list-head");
+        head.appendChild(el("strong", null, (f.itemLabel || "Item") + " " + (i + 1)));
+        var btns = el("span", "list-btns");
+        [["↑", "Move up", i === 0, function () { items.splice(i - 1, 0, items.splice(i, 1)[0]); }],
+         ["↓", "Move down", i === items.length - 1, function () { items.splice(i + 1, 0, items.splice(i, 1)[0]); }],
+         ["✕", "Remove", false, function () { items.splice(i, 1); }]].forEach(function (b) {
+          var btn = el("button", "btn small ghost", b[0]);
+          btn.type = "button";
+          btn.title = b[1];
+          btn.setAttribute("aria-label", b[1] + " " + (f.itemLabel || "item").toLowerCase() + " " + (i + 1));
+          btn.disabled = b[2];
+          btn.addEventListener("click", function () { b[3](); rebuild(); commit(); });
+          btns.appendChild(btn);
+        });
+        head.appendChild(btns);
+        card.appendChild(head);
+        (f.fields || []).forEach(function (sf) {
+          var sub = el("div", "field" + (sf.type === "toggle" ? " inline" : ""));
+          var lab = el("label", null, sf.label);
+          var cid = "f-" + f.key + "-" + i + "-" + sf.key;
+          lab.htmlFor = cid;
+          sub.appendChild(lab);
+          sub.appendChild(control(sf, item[sf.key], cid, function (v) { item[sf.key] = v; commit(); }));
+          card.appendChild(sub);
+        });
+        list.appendChild(card);
+      });
+      add.disabled = items.length >= (f.maxItems || 50);
+    }
+    add.addEventListener("click", function () { items.push(blank()); rebuild(); commit(); });
+    rebuild();
     return wrap;
   }
 

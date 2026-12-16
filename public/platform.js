@@ -11,7 +11,7 @@
   "use strict";
   if (window.IonWidgets) return;
 
-  var VERSION = "1";
+  var VERSION = "2";
   var script = document.currentScript;
   var BASE = script && script.src ? script.src.replace(/[^\/?#]*([?#].*)?$/, "") : "https://widgets.ionstack.dev/";
 
@@ -41,7 +41,7 @@
   // Escaped text with line breaks kept.
   function text(v) { return esc(v).replace(/\r?\n/g, "<br>"); }
   function font(name, fallback) { return "'" + name + "'," + (fallback || "Georgia,serif"); }
-  var ui = { esc: esc, text: text, font: font };
+  var ui = { esc: esc, text: text, font: font, base: BASE };
 
   // ---------- settings ----------
   // Takes raw settings and returns a clean object with exactly the schema's keys:
@@ -51,7 +51,10 @@
     var out = {};
     (def.schema || []).forEach(function (f) {
       var v = raw[f.key];
-      out[f.key] = valid(f, v) ? normalize(f, v) : f["default"];
+      // Clone list defaults so the editor can edit them without mutating the type.
+      out[f.key] = valid(f, v) ? normalize(f, v)
+        : f.type === "list" ? normalize(f, JSON.parse(JSON.stringify(f["default"] || [])))
+        : f["default"];
     });
     return out;
   }
@@ -66,6 +69,7 @@
       case "select": return (f.options || []).some(function (o) { return o[0] === v; });
       case "font": return Object.prototype.hasOwnProperty.call(FONTS, v);
       case "datetime": return typeof v === "string" && !isNaN(Date.parse(v));
+      case "list": return Array.isArray(v);
       default: return false;
     }
   }
@@ -73,6 +77,18 @@
     if (f.type === "number") {
       if (f.min != null) v = Math.max(f.min, v);
       if (f.max != null) v = Math.min(f.max, v);
+    }
+    if (f.type === "list") {
+      // Each item is cleaned against the list's sub-fields, same rules as top-level settings.
+      return v.slice(0, f.maxItems || 50).map(function (item) {
+        item = item && typeof item === "object" ? item : {};
+        var out = {};
+        (f.fields || []).forEach(function (sf) {
+          var sv = item[sf.key];
+          out[sf.key] = valid(sf, sv) ? normalize(sf, sv) : sf["default"];
+        });
+        return out;
+      });
     }
     return v;
   }
