@@ -27,7 +27,9 @@
     <button class="btn ghost" id="logout" type="button">Log out</button>
   </header>
 
+  <div class="leftcol">
   <aside class="list">
+    <h2 class="colhead">Widgets</h2>
     <button class="btn primary block" id="new" type="button">+ New widget</button>
     <ul id="widgets"></ul>
   </aside>
@@ -55,10 +57,11 @@
       <div id="fields"></div>
     </div>
   </main>
+  </div>
 
   <section class="preview">
     <div class="preview-bar">
-      <span>Preview</span>
+      <span id="preview-title">Preview</span>
       <span class="spacer"></span>
       <div class="seg" id="width-seg" role="group" aria-label="Preview width">
         <button type="button" data-w="100%" class="on">Desktop</button>
