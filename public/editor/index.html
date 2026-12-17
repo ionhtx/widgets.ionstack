@@ -17,6 +17,15 @@
     <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
     <button class="btn primary" type="submit">Log in</button>
     <p class="error" id="login-error" role="alert"></p>
+    <button class="btn ghost small" id="forgot" type="button">Forgot password?</button>
+  </form>
+  <form id="reset-form" class="card" hidden>
+    <h1>Reset password</h1>
+    <p class="hint">Enter the editor email and we will send a reset link.</p>
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <button class="btn primary" type="submit">Send reset link</button>
+    <p class="status" id="reset-status" role="status"></p>
+    <button class="btn ghost small" id="back-to-login" type="button">Back to log in</button>
   </form>
 </section>
 

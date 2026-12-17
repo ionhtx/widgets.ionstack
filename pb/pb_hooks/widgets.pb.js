@@ -1,8 +1,8 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-// TEMPORARY Dec 16: login disabled for testing at owner's request — re-enable by
-// changing BOTH `true` literals in this block to `false` and redeploying (this
-// file only; they are literals because PocketBase JSVM handlers can't see
+// Editor login is ENABLED (TEMP_LOGIN_DISABLED = false, restored Dec 16 after
+// a temporary testing disable). To disable again, change BOTH literals to
+// `true` and redeploy (literals because PocketBase JSVM handlers can't see
 // top-level variables). While true: the widgets collection API rules are opened
 // (anyone with the editor URL can list/create/edit/delete widgets) and the
 // editor skips its login screen. While false: the original superuser-only rules
@@ -13,7 +13,7 @@
 // and load the editor once so the rules are restored. PocketBase admin UI (/_/)
 // auth and the reviews proxy allowlist are unaffected either way.
 onBootstrap((e) => {
-  const TEMP_LOGIN_DISABLED = true; // TEMPORARY Dec 16 — see block comment above.
+  const TEMP_LOGIN_DISABLED = false; // login enabled — see block comment above.
   e.next();
   try {
     const widgets = e.app.findCollectionByNameOrId("widgets");
@@ -38,7 +38,7 @@ onBootstrap((e) => {
 // Tells the editor whether to skip its login screen, and makes sure the widgets
 // API rules match the flag before the editor lists anything (see block above).
 routerAdd("GET", "/editor-auth.json", (e) => {
-  const TEMP_LOGIN_DISABLED = true; // TEMPORARY Dec 16 — keep in sync with onBootstrap above.
+  const TEMP_LOGIN_DISABLED = false; // login enabled — keep in sync with onBootstrap above.
   try {
     const widgets = e.app.findCollectionByNameOrId("widgets");
     const rule = TEMP_LOGIN_DISABLED ? "" : null;
@@ -59,6 +59,62 @@ routerAdd("GET", "/editor-auth.json", (e) => {
   e.response.header().set("Cache-Control", "no-cache");
   return e.json(200, { loginDisabled: TEMP_LOGIN_DISABLED });
 });
+
+// Password-reset email settings from environment (Dokploy), applied on every
+// bootstrap so no mail credentials ever live in the repo or have to be typed
+// into the PocketBase admin UI. Set PB_SMTP_HOST (+ PORT/USERNAME/PASSWORD/
+// TLS/AUTH_METHOD), PB_MAIL_SENDER_ADDRESS/NAME and PB_APP_URL in Dokploy;
+// without PB_SMTP_HOST, PocketBase mail settings are left untouched and
+// reset emails will not send (PocketBase default: SMTP disabled).
+onBootstrap((e) => {
+  e.next();
+  try {
+    const host = $os.getenv("PB_SMTP_HOST");
+    const appURL = $os.getenv("PB_APP_URL");
+    if (!host && !appURL) return;
+    const settings = e.app.settings();
+    if (appURL) settings.meta.appURL = appURL.replace(/\/+$/, "");
+    if (host) {
+      settings.smtp.enabled = true;
+      settings.smtp.host = host;
+      settings.smtp.port = parseInt($os.getenv("PB_SMTP_PORT") || "587", 10);
+      settings.smtp.username = $os.getenv("PB_SMTP_USERNAME") || "";
+      settings.smtp.password = $os.getenv("PB_SMTP_PASSWORD") || "";
+      settings.smtp.authMethod = $os.getenv("PB_SMTP_AUTH_METHOD") || "PLAIN";
+      settings.smtp.tls = ($os.getenv("PB_SMTP_TLS") || "").toLowerCase() === "true";
+      const sender = $os.getenv("PB_MAIL_SENDER_ADDRESS");
+      if (sender) settings.meta.senderAddress = sender;
+      const senderName = $os.getenv("PB_MAIL_SENDER_NAME");
+      if (senderName) settings.meta.senderName = senderName;
+    }
+    e.app.save(settings);
+  } catch (err) {
+    console.log("mail settings from env not applied:", err);
+  }
+});
+
+// Point superuser password-reset emails at the editor's own reset page
+// instead of the PocketBase admin UI. The token is PocketBase's; the page
+// posts it to /api/collections/_superusers/confirm-password-reset.
+onMailerRecordPasswordResetSend((e) => {
+  try {
+    const token = e.meta && e.meta.token;
+    if (token) {
+      const base = ($os.getenv("PB_APP_URL") || e.app.settings().meta.appURL || "").replace(/\/+$/, "");
+      const url = base + "/editor/reset.html?token=" + encodeURIComponent(token);
+      e.message.subject = "Reset your ionstack widgets editor password";
+      e.message.html = "<p>Someone requested a password reset for the ionstack widgets editor.</p>" +
+        '<p><a href="' + url + '">Set a new password</a></p>' +
+        "<p>If you did not request this, ignore this email — your password stays unchanged.</p>";
+      e.message.text = "Someone requested a password reset for the ionstack widgets editor.\n\n" +
+        "Set a new password: " + url + "\n\n" +
+        "If you did not request this, ignore this email.";
+    }
+  } catch (err) {
+    console.log("password reset mail rewrite failed:", err);
+  }
+  e.next();
+}, "_superusers");
 
 // Public, read-only settings endpoint used by platform.js: GET /w/<slug>.json -> { type, settings }
 routerAdd("GET", "/w/{file}", (e) => {

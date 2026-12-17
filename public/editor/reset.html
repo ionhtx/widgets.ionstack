@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Reset password — ionstack widgets</title>
+<link rel="stylesheet" href="editor.css">
+</head>
+<body>
+<section class="login">
+  <form id="reset-confirm" class="card">
+    <h1>Set a new password</h1>
+    <label>New password <input name="password" type="password" autocomplete="new-password" required minlength="8"></label>
+    <label>Confirm new password <input name="passwordConfirm" type="password" autocomplete="new-password" required minlength="8"></label>
+    <button class="btn primary" type="submit">Set password</button>
+    <p class="error" id="reset-error" role="alert"></p>
+    <p class="status" id="reset-done" role="status"></p>
+  </form>
+</section>
+<script>
+(function () {
+  "use strict";
+  var token = new URLSearchParams(location.search).get("token") || "";
+  var form = document.querySelector("#reset-confirm");
+  if (!token) {
+    document.querySelector("#reset-error").textContent =
+      "This reset link is missing its token. Request a new one from the login page.";
+    form.querySelector("button").disabled = true;
+    return;
+  }
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var err = document.querySelector("#reset-error");
+    err.textContent = "";
+    if (form.password.value !== form.passwordConfirm.value) {
+      err.textContent = "Passwords do not match.";
+      return;
+    }
+    fetch(location.origin + "/api/collections/_superusers/confirm-password-reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        token: token,
+        password: form.password.value,
+        passwordConfirm: form.passwordConfirm.value
+      })
+    }).then(function (r) {
+      if (!r.ok) throw new Error("reset failed");
+      form.password.value = form.passwordConfirm.value = "";
+      document.querySelector("#reset-done").innerHTML =
+        'Password updated. <a href="./">Log in</a> with your new password.';
+    }).catch(function () {
+      err.textContent = "That reset link is invalid or expired. Request a new one from the login page.";
+    });
+  });
+})();
+</script>
+</body>
+</html>
