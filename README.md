@@ -13,7 +13,7 @@ Several widgets on one page share one `platform.js`. Old Zenotica embeds (`zenot
 
 ## Editor
 
-`https://widgets.ionstack.dev/editor/`: Elfsight-style shell — widget navigation and settings in the left column, live preview filling the right (desktop/mobile width, light/dark background). Log in, pick or create a widget, **Save** (or Ctrl/Cmd+S) and **Copy embed code**. Duplicate and Delete are there too. PocketBase's own admin is at `/_/`.
+`https://widgets.ionstack.dev/editor/`: Elfsight-style shell — widget navigation and settings in the left column, live preview filling the right (desktop/mobile width, light/dark background). Log in ("Forgot password?" emails a reset link to `/editor/reset.html`, if SMTP is configured — see Deploy), pick or create a widget, **Save** (or Ctrl/Cmd+S) and **Copy embed code**. Duplicate and Delete are there too. PocketBase's own admin is at `/_/`.
 
 ## How it works
 
@@ -26,7 +26,7 @@ One container: [PocketBase](https://pocketbase.io) 0.39.10 (pinned in `Dockerfil
 | `public/editor/` | The editor (plain HTML/CSS/JS). |
 | `pb/pb_hooks/widgets.pb.js` | Public read-only endpoint `GET /w/<id>.json` → `{ type, settings }` (`no-cache`, CORS open), plus the Google Places proxy `GET /reviews.json?place_id=…` (below). |
 | `pb/pb_migrations/` | Creates the `widgets` collection (slug, name, type, settings; API is superuser-only) and seeds the Zenotica and demo widgets. |
-| `pb/entrypoint.sh` | Creates or updates the editor login from `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD`, then starts PocketBase. |
+| `pb/entrypoint.sh` | Seeds the editor login from `PB_ADMIN_EMAIL` / `PB_ADMIN_PASSWORD` only if it doesn't exist yet (so password resets survive redeploys), then starts PocketBase. |
 | `design/`, `docs/` | Original Claude Design export; kickoff brief and older deploy notes. |
 
 ### Add a widget type
@@ -44,7 +44,8 @@ Demo widgets (`demo-logo-ticker`, `demo-slider`, `demo-reviews`, `demo-coming-so
 
 ## Deploy on Dokploy
 Application → Provider: GitHub `ionhtx/widgets.ionstack`, branch `main`, Build type: **Dockerfile**.
-- **Environment:** `PB_ADMIN_EMAIL=…`, `PB_ADMIN_PASSWORD=…` (your editor login; changing them and redeploying updates it).
+- **Environment:** `PB_ADMIN_EMAIL=…`, `PB_ADMIN_PASSWORD=…` (seeds the editor login on first start only; later changes to these do NOT change an existing login — use Forgot password, or force-reset in the Dokploy terminal: `/pb/pocketbase superuser upsert <email> <new-password> --dir=/pb/pb_data`).
+- **Password-reset email (optional, needed for Forgot password):** `PB_SMTP_HOST=…`, `PB_SMTP_PORT=587`, `PB_SMTP_USERNAME=…`, `PB_SMTP_PASSWORD=…`, `PB_SMTP_TLS=false` (`true` for port 465), `PB_MAIL_SENDER_ADDRESS=…`, `PB_MAIL_SENDER_NAME=ionstack widgets`, `PB_APP_URL=https://widgets.ionstack.dev`. Applied from env on every start; without `PB_SMTP_HOST` no reset email is sent.
 - **Optional:** `GOOGLE_PLACES_API_KEY=…` enables live Google reviews for Reviews widgets (see above). Without it, Reviews uses curated reviews only.
 - **Volume:** mount a volume at `/pb/pb_data`. It holds the database, and without it widgets are lost on redeploy.
 - **Domain:** `widgets.ionstack.dev`, container port **8090**, HTTPS on.

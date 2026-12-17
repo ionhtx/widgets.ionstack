@@ -73,6 +73,30 @@
   });
   $("#logout").addEventListener("click", function () { if (confirmDiscard()) logout(); });
 
+  // Forgot password: ask PocketBase to email a reset link (needs SMTP
+  // configured on the server). Always show the same message so the form
+  // never reveals whether an email is registered.
+  $("#forgot").addEventListener("click", function () {
+    $("#login-form").hidden = true;
+    $("#reset-form").hidden = false;
+    $("#reset-form").email.focus();
+  });
+  $("#back-to-login").addEventListener("click", function () {
+    $("#reset-form").hidden = true;
+    $("#login-form").hidden = false;
+  });
+  $("#reset-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var email = ev.target.email.value.trim();
+    $("#reset-status").textContent = "Sending…";
+    api("POST", "collections/_superusers/request-password-reset", { email: email })
+      .catch(function () { /* same message either way */ })
+      .then(function () {
+        $("#reset-status").textContent =
+          "If that email is registered, a reset link is on its way. Check your inbox (and spam).";
+      });
+  });
+
   // ---------- list ----------
   function start() {
     return api("GET", "collections/widgets/records?perPage=500&sort=name").then(function (j) {
