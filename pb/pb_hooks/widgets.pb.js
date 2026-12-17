@@ -1,4 +1,65 @@
 /// <reference path="../pb_data/types.d.ts" />
+
+// TEMPORARY Dec 16: login disabled for testing at owner's request — re-enable by
+// changing BOTH `true` literals in this block to `false` and redeploying (this
+// file only; they are literals because PocketBase JSVM handlers can't see
+// top-level variables). While true: the widgets collection API rules are opened
+// (anyone with the editor URL can list/create/edit/delete widgets) and the
+// editor skips its login screen. While false: the original superuser-only rules
+// (null) are restored and the editor requires login again. Rules are applied on
+// bootstrap and again on every /editor-auth.json request (the editor calls it
+// before listing widgets), so a fresh database works too. Do NOT just
+// revert/remove this block while the rules are open — flip the literals first
+// and load the editor once so the rules are restored. PocketBase admin UI (/_/)
+// auth and the reviews proxy allowlist are unaffected either way.
+onBootstrap((e) => {
+  const TEMP_LOGIN_DISABLED = true; // TEMPORARY Dec 16 — see block comment above.
+  e.next();
+  try {
+    const widgets = e.app.findCollectionByNameOrId("widgets");
+    const rule = TEMP_LOGIN_DISABLED ? "" : null;
+    if (widgets.listRule !== rule || widgets.viewRule !== rule ||
+        widgets.createRule !== rule || widgets.updateRule !== rule ||
+        widgets.deleteRule !== rule) {
+      widgets.listRule = rule;
+      widgets.viewRule = rule;
+      widgets.createRule = rule;
+      widgets.updateRule = rule;
+      widgets.deleteRule = rule;
+      e.app.save(widgets);
+    }
+  } catch (err) {
+    // Fresh database: migrations haven't created the collection yet. The
+    // /editor-auth.json handler below applies the rules on first editor load.
+    console.log("TEMP_LOGIN_DISABLED: rules not applied on bootstrap:", err);
+  }
+});
+
+// Tells the editor whether to skip its login screen, and makes sure the widgets
+// API rules match the flag before the editor lists anything (see block above).
+routerAdd("GET", "/editor-auth.json", (e) => {
+  const TEMP_LOGIN_DISABLED = true; // TEMPORARY Dec 16 — keep in sync with onBootstrap above.
+  try {
+    const widgets = e.app.findCollectionByNameOrId("widgets");
+    const rule = TEMP_LOGIN_DISABLED ? "" : null;
+    if (widgets.listRule !== rule || widgets.viewRule !== rule ||
+        widgets.createRule !== rule || widgets.updateRule !== rule ||
+        widgets.deleteRule !== rule) {
+      widgets.listRule = rule;
+      widgets.viewRule = rule;
+      widgets.createRule = rule;
+      widgets.updateRule = rule;
+      widgets.deleteRule = rule;
+      e.app.save(widgets);
+    }
+  } catch (err) {
+    console.log("TEMP_LOGIN_DISABLED: could not apply widgets rules:", err);
+    return e.json(500, { message: "Could not apply editor auth mode." });
+  }
+  e.response.header().set("Cache-Control", "no-cache");
+  return e.json(200, { loginDisabled: TEMP_LOGIN_DISABLED });
+});
+
 // Public, read-only settings endpoint used by platform.js: GET /w/<slug>.json -> { type, settings }
 routerAdd("GET", "/w/{file}", (e) => {
   const slug = e.request.pathValue("file").replace(/\.json$/, "");

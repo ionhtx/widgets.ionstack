@@ -439,6 +439,20 @@
   });
 
   // ---------- boot ----------
-  if (token) start().catch(showLogin);
-  else showLogin();
+  // TEMPORARY Dec 16: login disabled for testing at owner's request — re-enable by
+  // flipping TEMP_LOGIN_DISABLED in pb/pb_hooks/widgets.pb.js (see that file).
+  // The server flag is the single source of truth; if it can't be read, fail
+  // closed and require login as before.
+  fetch(BASE + "editor-auth.json", { cache: "no-cache" })
+    .then(function (r) { return r.ok ? r.json() : {}; })
+    .catch(function () { return {}; })
+    .then(function (cfg) {
+      if (cfg && cfg.loginDisabled) {
+        token = null;
+        $("#temp-banner").hidden = false;
+        $("#logout").hidden = true;
+        start().catch(function (e) { alert(e.message); });
+      } else if (token) start().catch(showLogin);
+      else showLogin();
+    });
 })();
